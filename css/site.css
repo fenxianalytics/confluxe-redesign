@@ -1,7 +1,7 @@
 /* Confluxe "Scale Meets Soul" v2: their fonts, their palette, full-colour chapters, pixel motion */
-@font-face{font-family:"SF Pro Display";src:url(../fonts/SF-Pro-Display-Regular.woff2) format("woff2"),url(https://www.confluxe.in/fonts/SF-Pro-Display-Regular.otf) format("opentype");font-weight:400;font-display:swap}
-@font-face{font-family:"SF Pro Display";src:url(../fonts/SF-Pro-Display-Medium.woff2) format("woff2"),url(https://www.confluxe.in/fonts/SF-Pro-Display-Medium.otf) format("opentype");font-weight:500;font-display:swap}
-@font-face{font-family:"SF Pro Display";src:url(../fonts/SF-Pro-Display-Bold.woff2) format("woff2"),url(https://www.confluxe.in/fonts/SF-Pro-Display-Bold.otf) format("opentype");font-weight:700;font-display:swap}
+@font-face{font-family:"SF Pro Display";src:url(https://www.confluxe.in/fonts/SF-Pro-Display-Regular.otf) format("opentype");font-weight:400;font-display:swap}
+@font-face{font-family:"SF Pro Display";src:url(https://www.confluxe.in/fonts/SF-Pro-Display-Medium.otf) format("opentype");font-weight:500;font-display:swap}
+@font-face{font-family:"SF Pro Display";src:url(https://www.confluxe.in/fonts/SF-Pro-Display-Bold.otf) format("opentype");font-weight:700;font-display:swap}
 :root{
   --signal:#ff3d22; --cream:#fcf9f3; --ink:#1c1c1c; --maroon:#733534; --brown:#361e1c; --teal:#9fc9cb;
   --sans:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif;
