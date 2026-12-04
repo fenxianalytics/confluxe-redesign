@@ -10,7 +10,7 @@
 <link rel="icon" href="img/confluxe-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.css">
 <link rel="stylesheet" href="css/site.css">
 <script>document.documentElement.classList.add('js')</script>
@@ -19,6 +19,7 @@
 <!-- Confluxe concept redesign (DESIGN.md). Every word and image from confluxe.in, unchanged; their own SF Pro Display + Noticia Text. -->
 <a class="skip" href="#main">Skip to content</a>
 <div class="progress" aria-hidden="true"><i id="progress"></i></div>
+<div class="cursor" id="cursor" aria-hidden="true"></div>
 
 <div class="preloader" id="preloader" aria-hidden="true"><div class="pre-mark"><img src="img/confluxe-icon.png" alt="" width="48" height="58"><span>CONFLUXE</span></div></div>
 
@@ -43,6 +44,7 @@
   <!-- HERO -->
   <section class="hero" id="home" data-g="signal">
     <div class="hero-stage" id="heroStage"><img class="hero-img" id="heroImg" src="img/web/hero-4.jpg" alt="" width="1920" height="1200" fetchpriority="high"></div>
+    <canvas class="trail" id="trail" aria-hidden="true"></canvas>
     <div class="hero-scrim" aria-hidden="true"></div>
     <div class="hero-in">
       <div class="hero-copy">
@@ -103,24 +105,20 @@
     </div>
   </section>
 
-  <!-- OPERATING MODEL (teal) -->
-  <section class="model" id="capabilities" data-g="teal">
-    <div class="model-pin">
-      <div class="wrap head-row">
-        <p class="label">Our operating model</p>
-        <h2 class="h2" data-lines><span class="ln"><span>Technology, data and AI form the</span></span> <span class="ln"><span>infrastructure behind the Confluxe</span></span> <span class="ln"><span>ecosystem.</span></span></h2>
-      </div>
-      <div class="wrap model-body">
-        <div class="model-art" aria-hidden="true"><img id="modelArt" src="img/capabilities/pixel-bullet-1.png" alt="" width="64" height="64"><span class="model-no" id="modelNo">01</span></div>
-        <ul class="rows" id="rows">
-          <li class="open"><button type="button" aria-expanded="true"><img src="img/capabilities/pixel-bullet-1.png" alt="" width="20" height="20"><span>Digital first</span></button><p>D2C and marketplaces as the primary test-and-scale engine.</p></li>
-          <li><button type="button" aria-expanded="false"><img src="img/capabilities/pixel-bullet-2.png" alt="" width="20" height="20"><span>Integrated Omnichannel</span></button><p>Digital and physical retail operated as one coordinated system.</p></li>
-          <li><button type="button" aria-expanded="false"><img src="img/capabilities/pixel-bullet-3.png" alt="" width="20" height="20"><span>Brand &amp; Community</span></button><p>Local relevance built in alignment with global brand positioning.</p></li>
-          <li><button type="button" aria-expanded="false"><img src="img/capabilities/pixel-bullet-4.png" alt="" width="20" height="20"><span>Operating System</span></button><p>A shared technology and analytics architecture across brands.</p></li>
-          <li><button type="button" aria-expanded="false"><img src="img/capabilities/pixel-bullet-5.png" alt="" width="20" height="20"><span>Operational Infrastructure</span></button><p>Planning, inventory, logistics and financial discipline at scale.</p></li>
-          <li><button type="button" aria-expanded="false"><img src="img/capabilities/pixel-bullet-6.png" alt="" width="20" height="20"><span>Make in India</span></button><p>A defined path from import to sourcing and manufacturing.</p></li>
-        </ul>
-      </div>
+  <!-- OPERATING MODEL (brown, flowing timeline) -->
+  <section class="model" id="capabilities" data-g="brown">
+    <div class="wrap head-row">
+      <p class="label">Our operating model</p>
+      <h2 class="h2" data-lines><span class="ln"><span>Technology, data and AI form the</span></span> <span class="ln"><span>infrastructure behind the Confluxe</span></span> <span class="ln"><span>ecosystem.</span></span></h2>
+    </div>
+    <div class="wrap flow" id="flow">
+      <div class="flow-line" aria-hidden="true"><i id="flowFill"></i></div>
+      <article class="step"><span class="step-no" aria-hidden="true">01</span><img src="img/capabilities/pixel-bullet-1.png" alt="" width="20" height="20"><h3>Digital first</h3><p>D2C and marketplaces as the primary test-and-scale engine.</p></article>
+      <article class="step"><span class="step-no" aria-hidden="true">02</span><img src="img/capabilities/pixel-bullet-2.png" alt="" width="20" height="20"><h3>Integrated Omnichannel</h3><p>Digital and physical retail operated as one coordinated system.</p></article>
+      <article class="step"><span class="step-no" aria-hidden="true">03</span><img src="img/capabilities/pixel-bullet-3.png" alt="" width="20" height="20"><h3>Brand &amp; Community</h3><p>Local relevance built in alignment with global brand positioning.</p></article>
+      <article class="step"><span class="step-no" aria-hidden="true">04</span><img src="img/capabilities/pixel-bullet-4.png" alt="" width="20" height="20"><h3>Operating System</h3><p>A shared technology and analytics architecture across brands.</p></article>
+      <article class="step"><span class="step-no" aria-hidden="true">05</span><img src="img/capabilities/pixel-bullet-5.png" alt="" width="20" height="20"><h3>Operational Infrastructure</h3><p>Planning, inventory, logistics and financial discipline at scale.</p></article>
+      <article class="step"><span class="step-no" aria-hidden="true">06</span><img src="img/capabilities/pixel-bullet-6.png" alt="" width="20" height="20"><h3>Make in India</h3><p>A defined path from import to sourcing and manufacturing.</p></article>
     </div>
   </section>
 
@@ -157,10 +155,10 @@
       <p class="label light">Our Values</p>
       <p class="h2 statement" data-words>We believe the strongest brands are built on technical precision, cultural depth, and long-term alignment. We do not chase scale for its own sake. We design it.</p>
       <div class="value-grid">
-        <article class="value"><img src="img/values/value-icon-1.png" alt="" width="120" height="120" loading="lazy"><h3>We take responsibility</h3><p>We operate the brands we build with a long term owner mindset.</p></article>
-        <article class="value"><img src="img/values/value-icon-2.png" alt="" width="120" height="120" loading="lazy"><h3>We build with discipline</h3><p>Clear priorities, aligned teams and consistent execution protect the brand as it scales.</p></article>
-        <article class="value"><img src="img/values/value-icon-3.png" alt="" width="120" height="120" loading="lazy"><h3>Tech-first from day one</h3><p>Data and systems guide demand, connect channels and ensure coherence at every touchpoint.</p></article>
-        <article class="value"><img src="img/values/value-icon-4.png" alt="" width="120" height="120" loading="lazy"><h3>We think in decades</h3><p>We design for durability because capability, trust and brand value compound over time.</p></article>
+        <article class="value"><div class="cubes" data-kind="1" aria-hidden="true"></div><h3>We take responsibility</h3><p>We operate the brands we build with a long term owner mindset.</p></article>
+        <article class="value"><div class="cubes" data-kind="2" aria-hidden="true"></div><h3>We build with discipline</h3><p>Clear priorities, aligned teams and consistent execution protect the brand as it scales.</p></article>
+        <article class="value"><div class="cubes" data-kind="3" aria-hidden="true"></div><h3>Tech-first from day one</h3><p>Data and systems guide demand, connect channels and ensure coherence at every touchpoint.</p></article>
+        <article class="value"><div class="cubes" data-kind="4" aria-hidden="true"></div><h3>We think in decades</h3><p>We design for durability because capability, trust and brand value compound over time.</p></article>
       </div>
     </div>
   </section>

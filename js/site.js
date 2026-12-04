@@ -53,10 +53,14 @@
   const markBars = () => bars.forEach((b, i) => { b.classList.toggle('done', i < cur); b.classList.remove('now'); if (i === cur && !paused) { void b.offsetWidth; b.classList.add('now'); } });
   const show = next => {
     if (busy) return; busy = true;
-    const url = slides[next], nx = document.createElement('img');
-    nx.className = 'hero-img hero-next'; nx.alt = ''; nx.src = url; stage.append(nx);
-    requestAnimationFrame(() => requestAnimationFrame(() => nx.classList.add('in')));
-    setTimeout(() => { heroImg.src = url; setTimeout(() => { nx.remove(); busy = false; }, 80); }, 1500);
+    const t = makeTiles(stage, tileSize() * 1.6), url = slides[next];
+    const ar = 1920 / 1200, sar = t.w / t.h; let bw = t.w, bh = t.h, ox = 0, oy = 0;
+    if (sar > ar) { bh = t.w / ar; oy = (t.h - bh) / 2; } else { bw = t.h * ar; ox = (t.w - bw) / 2; }
+    t.cells.forEach(c => { c.style.backgroundImage = `url(${url})`; c.style.backgroundSize = `${bw}px ${bh}px`; c.style.backgroundPosition = `${ox - c.dataset.x * (t.w / t.cols)}px ${oy - c.dataset.y * (t.h / t.rows)}px`; });
+    const cx0 = Math.random() < .5 ? 0 : t.cols, cy0 = Math.random() < .5 ? 0 : t.rows, max = Math.hypot(t.cols, t.rows);
+    t.cells.forEach(c => c.style.transitionDelay = `${(Math.hypot(c.dataset.x - cx0, c.dataset.y - cy0) / max) * .75 + Math.random() * .12}s`);
+    requestAnimationFrame(() => requestAnimationFrame(() => t.g.classList.add('go')));
+    setTimeout(() => { heroImg.src = url; setTimeout(() => { t.g.remove(); busy = false; }, 60); }, 1350);
     cur = next; slideNo.textContent = String(cur + 1).padStart(2, '0'); markBars();
   };
   const schedule = () => { clearTimeout(timer); if (!paused && heroVisible) timer = setTimeout(() => { show((cur + 1) % slides.length); schedule(); }, SLIDE); };
@@ -66,6 +70,34 @@
   pauseBtn.addEventListener('click', () => setPaused(!paused));
   new IntersectionObserver(([e]) => { heroVisible = e.isIntersecting; schedule(); }).observe($('.hero'));
 
+  // pixel trail: the cursor leaves soft fading tiles on the hero
+  const tc = $('#trail'), tx = tc.getContext('2d'), hero = $('.hero');
+  let trail = [], trailOn = false, lastCell = '';
+  const sizeTrail = () => { const r = hero.getBoundingClientRect(); tc.width = r.width * DPR; tc.height = r.height * DPR; };
+  sizeTrail(); addEventListener('resize', sizeTrail);
+  const trailCols = [C.signal, C.teal, C.cream, C.signal];
+  hero.addEventListener('pointermove', e => {
+    if (reduce || e.pointerType !== 'mouse') return;
+    const r = hero.getBoundingClientRect(), sz = tileSize() * 1.2;
+    const x = Math.floor((e.clientX - r.left) / sz), y = Math.floor((e.clientY - r.top) / sz), key = x + ',' + y;
+    if (key === lastCell) return; lastCell = key;
+    trail.push({ x: x * sz, y: y * sz, s: sz, c: trailCols[Math.random() * trailCols.length | 0], t: performance.now() });
+    if (!trailOn) { trailOn = true; requestAnimationFrame(drawTrail); }
+  });
+  function drawTrail(now) {
+    tx.clearRect(0, 0, tc.width, tc.height);
+    trail = trail.filter(q => now - q.t < 800);
+    trail.forEach(q => { const k = (now - q.t) / 800; tx.globalAlpha = (1 - k) * .55; tx.fillStyle = q.c; const sh = q.s * DPR * (1 - k * .4); tx.fillRect(q.x * DPR + (q.s * DPR - sh) / 2, q.y * DPR + (q.s * DPR - sh) / 2, sh, sh); });
+    tx.globalAlpha = 1;
+    if (trail.length) requestAnimationFrame(drawTrail); else { trailOn = false; tx.clearRect(0, 0, tc.width, tc.height); }
+  }
+  // pixel cursor
+  const cursor = $('#cursor'); let pcx = -100, pcy = -100, pkx = -100, pky = -100;
+  if (fine && !reduce) {
+    addEventListener('pointermove', e => { pcx = e.clientX; pcy = e.clientY; cursor.classList.add('on'); }, { passive: true });
+    document.addEventListener('pointerleave', () => cursor.classList.remove('on'));
+    document.addEventListener('pointerover', e => cursor.classList.toggle('big', !!e.target.closest('a,button,.cat,.value,.stat,.panel,.step')));
+  }
   // photo drifts with the cursor
   let mx = 0, my = 0, sx = 0, sy = 0;
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; } }, { passive: true });
@@ -105,20 +137,27 @@
   });
   const words = $$('[data-words] .w');
 
-  /* ================= operating model: pixel art assembles per row ================= */
-  const model = $('#capabilities'), rows = $$('#rows li'), art = $('#modelArt'), artNo = $('#modelNo'), artBox = $('.model-art');
-  let active = -1;
-  const drawArt = i => { artBox.classList.add('swap'); setTimeout(() => { art.src = `img/capabilities/pixel-bullet-${i + 1}.png`; artBox.classList.remove('swap'); }, 250); };
-  const openRow = i => {
-    if (i === active) return; active = i;
-    rows.forEach((r, k) => { r.classList.toggle('open', k === i); r.querySelector('button').setAttribute('aria-expanded', String(k === i)); });
-    artNo.textContent = String(i + 1).padStart(2, '0'); drawArt(i);
+  /* ================= operating model: flowing timeline ================= */
+  const flow = $('#flow'), steps = $$('.step'), flowFill = $('#flowFill');
+  const sio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); sio.unobserve(e.target); } }), { threshold: .2, rootMargin: '0px 0px -8% 0px' });
+  steps.forEach(el => sio.observe(el));
+
+  /* ================= values: the cube icons light up ================= */
+  const CUBES = {
+    1: { n: 3, cells: [[0,0,.25],[1,0,.25],[2,0,.25],[0,1,.25],[1,1,1],[2,1,.25],[0,2,.25],[1,2,.25],[2,2,.25]], order: [4,0,1,2,5,8,7,6,3] },
+    2: { n: 4, cells: [[0,0,.2],[1,0,.6],[2,0,.35],[3,0,1],[0,1,1],[1,1,.12],[2,1,.35],[3,1,.6],[0,2,.35],[1,2,.6],[2,2,1],[3,2,.12],[0,3,.6],[1,3,1],[2,3,.12],[3,3,.35]], order: [3,7,11,15,14,13,12,8,4,0,1,2,6,10,9,5] },
+    3: { n: 5, diamond: true, cells: [[2,0,1],[1.25,.75,1],[2.75,.75,1],[.5,1.5,1],[2,1.5,1],[3.5,1.5,1],[2,3,1]], order: [0,1,2,3,4,5,6] },
+    4: { n: 5, cells: [[0,4,1],[1,3,1],[1,4,.2],[2,2,1],[2,3,.3],[2,4,.2],[3,1,1],[3,2,.3],[3,3,.25],[3,4,.15],[4,0,1],[4,1,.4],[4,2,.3],[4,3,.2],[4,4,.15]], order: [0,2,1,5,4,3,9,8,7,6,14,13,12,11,10] },
   };
-  openRow(0);
-  const pinned = () => getComputedStyle($('.model-pin')).position === 'sticky';
-  rows.forEach((r, i) => r.querySelector('button').addEventListener('click', () => {
-    if (pinned()) goTo(M.model.top + M.model.span * ((i + .5) / rows.length)); else openRow(i);
-  }));
+  $$('.cubes').forEach(box => {
+    const k = CUBES[box.dataset.kind], step = 100 / k.n, size = k.diamond ? step * .72 : step * .78;
+    box.innerHTML = k.cells.map((c, i) => {
+      const pos = k.order.indexOf(i);
+      return `<i class="cube${k.diamond ? ' dia' : ''}" style="left:${c[0] * step + (step - size) / 2}%;top:${c[1] * step + (step - size) / 2}%;width:${size}%;height:${size}%;--a:${c[2]};--d:${(pos / k.cells.length * 2.4).toFixed(2)}s"></i>`;
+    }).join('');
+  });
+  const vio = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('live', e.isIntersecting)), { threshold: .3 });
+  $$('.value').forEach(el => vio.observe(el));
 
   /* ================= measurements (resize only) ================= */
   const sections = $$('main>section[data-g], footer[data-g]');
@@ -135,7 +174,8 @@
     M.depth = depthEls.map(el => { el.style.transform = ''; const r = el.getBoundingClientRect(); return { el, c: r.top + y + r.height / 2, k: innerWidth < 760 ? 0 : parseFloat(el.dataset.depth) - 1 }; });
     M.words = words.map(w => { const r = w.getBoundingClientRect(); return r.top + y + r.height / 2; });
     const wr = what.getBoundingClientRect(); M.what = { top: wr.top + y, span: what.offsetHeight - H };
-    const mr = model.getBoundingClientRect(); M.model = { top: mr.top + y, span: model.offsetHeight - H };
+    const fr = flow.getBoundingClientRect(); M.flow = { top: fr.top + y, h: fr.height };
+    M.steps = steps.map(st => { const r = st.getBoundingClientRect(); return r.top + y + r.height / 2; });
     const jr = join.getBoundingClientRect(); M.join = { top: jr.top + y, h: join.offsetHeight };
   };
 
@@ -153,8 +193,9 @@
     if (reduce) return;
     // sideways ride
     if (M.whatOver) { const p = clamp((y - M.what.top) / M.what.span); whatTrack.style.transform = `translate3d(${-p * M.whatOver}px,0,0)`; numerals.forEach((n, i) => n.style.transform = `translate3d(${(p * 4 - i) * -12}px,0,0)`); }
-    // operating model rows follow the scroll
-    if (pinned() && M.model.span > 0) openRow(Math.floor(clamp((y - M.model.top) / M.model.span, 0, .999) * rows.length));
+    // timeline line fills as you scroll; the step crossing mid-screen lights up
+    flowFill.style.transform = `scaleY(${clamp((mid - M.flow.top) / M.flow.h)})`;
+    steps.forEach((st, i) => st.classList.toggle('on', Math.abs(M.steps[i] - mid) < H * .22));
     M.depth.forEach(d => { d.el.style.transform = `translate3d(0,${(mid - d.c) * -d.k}px,0)`; });
     const jp = clamp((y - M.join.top + H * .5) / (M.join.h - H * .5));
     joinFrame.style.setProperty('--ci', `${(1 - jp) * 10}%`); joinFrame.style.setProperty('--cs', 1.12 - jp * .12);
@@ -168,6 +209,7 @@
   /* ================= per-frame: cursor + hero drift ================= */
   const tick = () => {
     if (!reduce) {
+      pkx += (pcx - pkx) * .3; pky += (pcy - pky) * .3; cursor.style.transform = `translate3d(${pkx}px,${pky}px,0)`;
       if (scrollY < innerHeight) { sx += (mx - sx) * .06; sy += (my - sy) * .06; stage.style.transform = `translate3d(${sx * -36}px,${sy * -24}px,0) scale(1.02)`; }
     }
     requestAnimationFrame(tick);
